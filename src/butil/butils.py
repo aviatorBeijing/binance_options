@@ -23,19 +23,8 @@ def bjnow_str():
     return bjnow().isoformat()
 
 ex_binance = ccxt.binance({'enableRateLimit': True})
-ex_bmex = ccxt.bitmex({'enableRateLimit': True})
 ex_bybit = ccxt.bybit({'enableRateLimit': True})
 ex_okx = ccxt.okx({'enableRateLimit': True})
-
-def get_bmex_next_funding_rate(spot_symbol)->tuple: 
-    if 'BTC' in spot_symbol: spot_symbol.replace('BTC','XBT')
-    if 'USDT' in spot_symbol: spot_symbol.replace('USDT','USD')
-    symbol = spot_symbol.replace('/','').replace('-','') 
-    resp = ex_bmex.fetchFundingRate(symbol)
-    rt = float(resp['fundingRate'])
-    ts = resp['fundingDatetime'] 
-    annual = (1+rt)**(365*3)-1 # Every 8 hours
-    return annual, rt, ts
 
 def get_binance_next_funding_rate(spot_symbol, use_cached=False)->tuple:
     symbol = spot_symbol.replace('/','').replace('-','')    
