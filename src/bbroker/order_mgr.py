@@ -65,24 +65,43 @@ def sell_(symbol, qty, pce):
     validate_sell(symbol, qty, pce)
     return mgr(symbol, 'sell', qty, pce, timing='limit')
 
+def _parse_oid(raw_oid):
+    try:
+        return int(raw_oid), None
+    except (ValueError, TypeError):
+        return None, str(raw_oid)
+
+
 def cancel_(symbol, oid):
+    num_oid, client_oid = _parse_oid(oid)
     df = orders_status()
-    if df.empty:
-        print(f'*** No existing order found for: {symbol}')
-        return 
+    if df is None or df.empty:
+        print(f"*** No existing open orders found.")
+        return
+
     df = df[df.symbol == symbol]
     if df.empty:
-        print(f'*** No existing order found for: {symbol}')
-        return 
-    df = df[df.orderId == oid]
-    if df.empty:
-        print(f'*** No existing order id: {oid}')
-        return 
-    
-    print('-- to be cancelled:\n', df)
-    ex.cancel_order(oid, symbol)
-    
-    print('-- checking order status')
+        print(f"*** No existing order found for: {symbol}")
+        return
+
+    if num_oid is not None and "orderId" in df.columns:
+        matched = df[df["orderId"].astype("int64") == num_oid]
+    elif client_oid and "clientOrderId" in df.columns:
+        matched = df[df["clientOrderId"].astype(str) == client_oid]
+    else:
+        matched = df.iloc[0:0]
+
+    if matched.empty:
+        print(f"*** No existing order matching id: {oid} for {symbol}")
+        return
+
+    print("-- to be cancelled:\n", matched)
+    if num_oid is not None:
+        ex.cancel_order(num_oid, symbol)
+    else:
+        ex.cancel_order(None, symbol, {"clientOrderId": client_oid})
+
+    print("-- checking order status")
     time.sleep(2)
     orders_status()
 
